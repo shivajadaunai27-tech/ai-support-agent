@@ -1,0 +1,4 @@
+.env
+support.db
+venv/
+__pycache__/

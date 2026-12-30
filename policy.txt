@@ -1,0 +1,9 @@
+Refund policy: A refund can be requested only for a delivered order, within 7 days of delivery. Every refund needs admin approval.
+
+Refund payment: After approval, the refund money reaches the original payment method in 5 to 7 working days.
+
+Cancellation policy: An order can be cancelled only while its status is Processing. Shipped orders cannot be cancelled.
+
+Delivery policy: Standard delivery takes 3 to 7 working days. If an order is late, the customer can raise a support ticket.
+
+Warranty policy: Electronics have a 1 year warranty against manufacturing defects. Physical damage is not covered.
