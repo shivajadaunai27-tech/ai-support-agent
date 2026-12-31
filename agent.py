@@ -81,7 +81,15 @@ def to_roman(text):
     return reply or text
 
 
-def chat(messages):
+def run_tool(name, args, user):
+    # Ownership code check karta hai, LLM par bharosa nahi
+    if "order_id" in args and not db.owns(user, args["order_id"]):
+        return {"error": "Order not found",
+                "tell_user": "Say clearly that this order ID was not found in your account."}
+    return FUNCTIONS[name](**args)
+
+
+def chat(messages, user):
     user_text = messages[-1]["content"]
     note = policy_note(messages[-1]["content"])
     if note:
@@ -105,8 +113,8 @@ def chat(messages):
             try:
                 args = json.loads(call.function.arguments)
                 print(f"  [tool] {name} {args}")
-                result = FUNCTIONS[name](**args)
-            except (KeyError, TypeError, ValueError) as e:
+                result = run_tool(name, args, user)
+            except (KeyError, TypeError, ValueError, AttributeError) as e:
                 result = {"error": f"Galat tool call: {e}"}
             messages.append({"role": "tool", "tool_call_id": call.id,
                              "content": json.dumps(result)})
@@ -123,4 +131,4 @@ if __name__ == "__main__":
             break
         if text:
             history.append({"role": "user", "content": text})
-            print("Agent:", chat(history))
+            print("Agent:", chat(history, "shiva"))

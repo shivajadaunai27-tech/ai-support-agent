@@ -2,3 +2,4 @@
 support.db
 venv/
 __pycache__/
+eval.db

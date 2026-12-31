@@ -1,3 +1,5 @@
+import hashlib
+import hmac
 import sqlite3
 
 DB = "support.db"
@@ -25,6 +27,35 @@ def setup():
                   ("ORD102", "Keyboard", "Delivered", "2026-12-27"),
                   ("ORD103", "Backpack", "Processing", "2027-01-05")]:
         run("INSERT OR IGNORE INTO orders VALUES (?,?,?,?)", order)
+    setup_users()
+
+
+# Demo users: username -> (PIN, uske orders)
+DEMO_USERS = {"shiva": ("1234", ["ORD101", "ORD102"]), "rahul": ("5678", ["ORD103"])}
+
+
+def hash_pin(username, pin):
+    return hashlib.pbkdf2_hmac("sha256", pin.encode(), username.encode(), 100_000).hex()
+
+
+def setup_users():
+    run("CREATE TABLE IF NOT EXISTS users(username TEXT PRIMARY KEY, pin_hash TEXT)")
+    run("CREATE TABLE IF NOT EXISTS owners(order_id TEXT PRIMARY KEY, username TEXT)")
+    for name, (pin, orders) in DEMO_USERS.items():
+        run("INSERT OR IGNORE INTO users VALUES (?,?)", (name, hash_pin(name, pin)))
+        for order_id in orders:
+            run("INSERT OR IGNORE INTO owners VALUES (?,?)", (order_id, name))
+
+
+def check_login(username, pin):
+    rows, _ = run("SELECT pin_hash FROM users WHERE username = ?", (username,))
+    return bool(rows) and hmac.compare_digest(rows[0]["pin_hash"], hash_pin(username, pin))
+
+
+def owns(username, order_id):
+    rows, _ = run("SELECT 1 FROM owners WHERE order_id = ? AND username = ?",
+                  (clean(order_id), username))
+    return bool(rows)
 
 
 def clean(order_id):

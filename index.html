@@ -19,6 +19,12 @@
 <body>
 <main>
   <h2>AI Customer Support Agent</h2>
+  <form id="login">
+    <input id="username" placeholder="Username" autocomplete="username">
+    <input id="pin" type="password" placeholder="PIN">
+    <button>Login</button>
+  </form>
+  <p id="status">Chat se pehle login karo.</p>
   <div id="log"><div class="msg bot">Namaste! Apne order ya policy ke baare mein poochho.</div></div>
   <form id="form">
     <input id="text" placeholder="Jaise: ORD101 kahan hai?" autocomplete="off">
@@ -26,10 +32,10 @@
   </form>
 </main>
 <script>
-  const session = Math.random().toString(36).slice(2);
+  let token = "";
   const log = document.getElementById("log");
   const input = document.getElementById("text");
-  const button = document.querySelector("button");
+  const button = document.querySelector("#form button");
 
   function add(text, who) {
     const div = document.createElement("div");
@@ -40,10 +46,27 @@
     return div;
   }
 
+  document.getElementById("login").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const status = document.getElementById("status");
+    const username = document.getElementById("username").value;
+    const pin = document.getElementById("pin").value;
+    const res = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, pin })
+    });
+    if (!res.ok) { status.textContent = "Galat username ya PIN"; return; }
+    token = (await res.json()).token;
+    log.replaceChildren();
+    add("Namaste " + username + "! Apne order ya policy ke baare mein poochho.", "bot");
+    status.textContent = "Logged in: " + username;
+  });
+
   document.getElementById("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text || button.disabled) return;
+    if (!text || button.disabled || !token) return;
     add(text, "user");
     input.value = "";
     button.disabled = true;
@@ -52,9 +75,10 @@
       const res = await fetch("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session_id: session, text })
+        body: JSON.stringify({ token, text })
       });
-      bubble.textContent = (await res.json()).reply.replaceAll("**", "");
+      const data = await res.json();
+      bubble.textContent = data.reply ? data.reply.replaceAll("**", "") : "Dobara login karo.";
     } catch {
       bubble.textContent = "Server se connect nahi ho paaya.";
     }
